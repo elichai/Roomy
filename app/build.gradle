@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'dev.roomy'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.roomy'
+        minSdk 30
+        targetSdk 35
+        versionCode 3
+        versionName "1.2"
+    }
+}
+
+android.sourceSets.test.java {
+    srcDir '../tests'
+    include '**/Screenshots.java'
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgs '--add-opens=java.base/java.io=ALL-UNNAMED'
+}
