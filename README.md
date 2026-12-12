@@ -61,3 +61,14 @@ Use Android SDK 35, build tools 35.0.0 and JDK 17 or 21. Open the project in And
 The debug APK is in `app/build/outputs/apk/debug/`. A locally generated debug key differs from the supplied test APK's signing key. The optimized release build is unsigned until you provide your own key. Keep signing credentials outside Git.
 
 The Kotlin tests exercise traversal, aggregation, cancellation and review indexing. Compose tests run on Robolectric with Android 14 native graphics and synthetic data. They save captures in `app/screenshots/`. The screenshots show example values, including timings. Validate storage behavior, performance and permissions on a device.
+
+## Publish a release
+
+The [release workflow](.github/workflows/release.yml) runs on version tags such as `v2.2`. It uses JDK 21 and Android SDK 35, runs the tests, builds the optimized release APK and checks its package, version, alignment and signing certificate. It publishes an alpha prerelease with the signed APK and a SHA-256 checksum. Existing releases are never overwritten.
+
+1. In [Actions secrets](https://github.com/elichai/Roomy/settings/secrets/actions), add `ANDROID_KEYSTORE_BASE64` (base64 of the full signing keystore), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Use the original signing key for updates. Keep an independent encrypted backup. Missing secrets or a certificate mismatch stop publication.
+2. Increase both versionCode and versionName in app/build.gradle and update the benchmark report version in Benchmark.kt. Merge the tested changes into main.
+3. Tag that commit with v followed by the exact versionName and push the tag. For example, for version 2.2 run `git tag v2.2` and `git push origin v2.2`. Restrict release tag creation to trusted maintainers.
+4. To retry after configuring secrets, rerun the failed job or use `gh workflow run release.yml --ref v2.2` for that tag. Download both assets and run `sha256sum -c Roomy-2.2.apk.sha256` in their directory.
+
+For local signing, set the same four environment variables and ANDROID_HOME, run the Gradle tests and assembleRelease, then run `./scripts/sign-release.sh v2.1` with the matching version. The APK and checksum are written to app/build/distribution.
