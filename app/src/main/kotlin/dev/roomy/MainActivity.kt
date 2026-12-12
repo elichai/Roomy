@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         val task = if (mode == Mode.APPS) Scanning.apps else Scanning.storage
         task.start(this,mode)
         val prefs = Scanning.prefs(this)
-        if (mode == Mode.DEEP && Build.VERSION.SDK_INT >= 33 &&
+        if ((mode == Mode.DEEP || mode == Mode.BENCH) && Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             !prefs.getBoolean("asked",false)) {
             prefs.edit().putBoolean("asked",true).apply()

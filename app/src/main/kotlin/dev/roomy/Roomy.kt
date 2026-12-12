@@ -106,8 +106,8 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
         }
     }
     BackHandler(tab != Tab.MAP || path.isNotEmpty()) { back() }
-    LaunchedEffect(isApps,allowed) {
-        if(isApps && allowed && apps.result == null && !Scanning.apps.attempted) start(Mode.APPS)
+    LaunchedEffect(isApps,allowed,files.running == Mode.BENCH) {
+        if(files.running != Mode.BENCH && isApps && allowed && apps.result == null && !Scanning.apps.attempted) start(Mode.APPS)
     }
     LaunchedEffect(access.apps,access.files) {
         if(!allowed) details=null
@@ -121,7 +121,8 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
                 Brand()
                 Spacer(Modifier.weight(1f))
                 if(allowed) {
-                    if(busy) Action("Stop") { task.stop() }
+                    if(isApps && files.running == Mode.BENCH) Action("Stop benchmark") { Scanning.storage.stop() }
+                    else if(busy) Action("Stop") { task.stop() }
                     else {
                         if(!isApps) {
                             Action(if(mode == Mode.DEEP) "Quick scan" else "Deep scan") {
@@ -164,12 +165,13 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
                     if(tab==Tab.MAP) item { Capacity(access) }
                     when {
                         !allowed -> item { AccessCard(isApps) { settings(isApps,null) } }
+                        isApps && files.running == Mode.BENCH -> item { Text(files.message, margin) }
                         busy -> {
                             item {
                                 Column(margin) {
                                     LinearProgressIndicator(Modifier.fillMaxWidth(),color=Pine,trackColor=Soft)
                                     Text(state.message,Modifier.padding(vertical=10.dp),fontWeight=FontWeight.Bold)
-                                    if(tab!=Tab.MAP) Text("Top 100 preview  ·  Full list after scanning",color=Sub,fontSize=13.sp)
+                                    if(state.running != Mode.BENCH && tab!=Tab.MAP) Text("Top 100 preview  ·  Full list after scanning",color=Sub,fontSize=13.sp)
                                 }
                             }
                             if(preview!=null) {
@@ -255,7 +257,13 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
                 }
             }
         }
-        if(tuning) WorkerDialog(context, { tuning=false }) {
+        if(files.report != null && access.files) BenchmarkDialog(context, files.report,
+            { Scanning.storage.dismissReport() }, null)
+        if(tuning) WorkerDialog(context, { tuning=false }, if(apps.running != null) null else ({
+            tuning=false
+            top()
+            start(Mode.BENCH)
+        })) {
             tuning=false
             start(Mode.DEEP)
         }
@@ -270,6 +278,7 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
 @Composable private fun ScanInfo(result: Result,count: Int) {
     val skipped = result.tree?.skipped ?: result.apps?.skipped ?: 0
     val info = when(result.mode) {
+        Mode.BENCH -> "Benchmark"
         Mode.QUICK -> "$count indexed files"
         Mode.DEEP -> "$count files  ·  ${result.workers} workers"
         Mode.APPS -> "$count entries"

@@ -16,8 +16,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.io.File
 
-@Composable internal fun WorkerDialog(context: Context,close: ()->Unit,runScan: ()->Unit) {
+@Composable internal fun WorkerDialog(context: Context,close: ()->Unit,benchmark: (()->Unit)?,runScan: ()->Unit) {
     val prefs=Scanning.prefs(context)
+    var testing by remember { mutableStateOf(false) }
+    if(testing) {
+        BenchmarkDialog(context,prefs.getString("benchmark",null),{testing=false},benchmark)
+        return
+    }
     var selected by remember { mutableIntStateOf(prefs.getInt("workers",0)) }
     AlertDialog(onDismissRequest=close,containerColor=Ivory,title={ Heading("Deep scan workers",sp=23) },
         text={
@@ -38,6 +43,8 @@ import java.io.File
                     }
                 }
                 Text("Next deep scan: ${Walk.workers(selected)} workers",color=Pine,fontWeight=FontWeight.Bold)
+                Action("Benchmark workers",modifier=Modifier.fillMaxWidth()) { testing=true }
+                if(benchmark==null) Text("Finish the Apps scan before benchmarking.",color=Sub)
                 val history=prefs.getString("history","").orEmpty().trim()
                 if(history.isNotEmpty()) {
                     HorizontalDivider()
@@ -101,4 +108,33 @@ import java.io.File
         }
     },dismissButton={TextButton(onClick=close) { Text("Close") }},
         confirmButton={Action("App settings",true) {close();settings()}})
+}
+
+@Composable internal fun BenchmarkDialog(context: Context,report: String?,close: ()->Unit,start: (()->Unit)?) {
+    AlertDialog(onDismissRequest=close,containerColor=Ivory,
+        title={ Heading(if(start==null) "Benchmark results" else "Compare workers",sp=23) },
+        text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                if(start!=null) {
+                    Text("One warm-up, then three deep scans each at 4, 8 and 16 workers. Your saved worker limit stays the same.")
+                    Text("This can take several minutes and use extra battery. Keep the phone cool and avoid changing files. Tap Stop to cancel.",color=Sub)
+                }
+                Text("Only the latest report is saved locally. It includes phone model, Android version and scan statistics. No filenames or paths.",fontSize=13.sp,color=Sub)
+                if(report!=null) {
+                    HorizontalDivider()
+                    Text("Last completed benchmark",fontWeight=FontWeight.Bold,color=Pine)
+                    Text(report.substringBefore("\n\n"),fontSize=14.sp)
+                    Action("Copy full report",modifier=Modifier.fillMaxWidth()) {
+                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+                            ClipData.newPlainText("Roomy benchmark",report))
+                        Toast.makeText(context,"Report copied",Toast.LENGTH_SHORT).show()
+                    }
+                    Text(report.substringAfter("\n\n"),fontSize=12.sp,lineHeight=17.sp,color=Sub,
+                        modifier=Modifier.horizontalScroll(rememberScrollState()))
+                }
+            }
+        },confirmButton={
+            if(start!=null) Action("Start benchmark",true,click=start)
+            else Action("Done",true,click=close)
+        },dismissButton={ if(start!=null) TextButton(onClick=close) { Text("Back") } })
 }

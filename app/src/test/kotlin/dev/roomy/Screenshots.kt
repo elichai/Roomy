@@ -17,6 +17,26 @@ import java.io.*
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class Screenshots {
     @get:Rule val ui=createAndroidComposeRule<ComponentActivity>()
+    @Test fun benchmarkReport() {
+        val file=File.createTempFile("private-file", ".txt",Scans.base.apply { mkdirs() })
+        try {
+            file.writeText("test")
+            val stages=mutableListOf<String>()
+            val power=checkNotNull(ui.activity.getSystemService(android.os.PowerManager::class.java))
+            val report=kotlinx.coroutines.runBlocking {
+                Benchmark.run(power) { stage,preview -> if(preview==null) stages.add(stage) }
+            }
+            assertEquals(10,stages.size)
+            assertFalse(report.contains(file.name))
+            assertFalse(report.contains(file.parent!!))
+            ui.setContent { BenchmarkDialog(ui.activity,report,{},null) }
+            ui.onNodeWithText("Copy full report").performScrollTo().performClick()
+            ui.waitForIdle()
+            val clipboard=ui.activity.getSystemService(android.content.ClipboardManager::class.java)!!
+            assertEquals(report,clipboard.primaryClip!!.getItemAt(0).text.toString())
+        } finally { file.delete() }
+    }
+
 
     private fun capture(name: String, dialog: Boolean = false) {
         ui.waitForIdle()
@@ -78,6 +98,13 @@ class Screenshots {
         ui.onNodeWithText("Scan now").performClick()
         ui.waitForIdle()
         assertEquals(Mode.DEEP,requested)
+        assertEquals(4,Scanning.workers(ui.activity))
+        ui.onNodeWithContentDescription("Scan workers").performClick()
+        ui.onNodeWithText("Benchmark workers").performClick()
+        capture("benchmark",true)
+        ui.onNodeWithText("Start benchmark").performClick()
+        ui.waitForIdle()
+        assertEquals(Mode.BENCH,requested)
         assertEquals(4,Scanning.workers(ui.activity))
         ui.onNodeWithText("Apps").performClick()
         capture("apps")

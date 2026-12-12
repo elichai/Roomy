@@ -15,14 +15,16 @@ internal fun size(bytes: Long): String {
     return String.format(Locale.US, if (i == 0 || v >= 100) "%.0f %s" else "%.1f %s", v, unit)
 }
 internal fun seconds(ms: Long) = String.format(Locale.US,"%.2f s", ms / 1000.0)
-internal enum class Mode(val title: String) { QUICK("Quick scan"), DEEP("Deep scan"), APPS("Measuring apps") }
+internal enum class Mode(val title: String) { BENCH("Benchmark"), QUICK("Quick scan"), DEEP("Deep scan"), APPS("Measuring apps") }
 internal data class AppResult(val rows: List<AppSize>, val skipped: Int)
 internal data class Result(val mode: Mode, val elapsed: Long, val workers: Int,
                            val tree: Tree? = null, val apps: AppResult? = null, val revision: Int = 0)
 internal data class ScanState(val result: Result? = null, val running: Mode? = null,
-                              val preview: Preview? = null, val error: String? = null) {
+                              val preview: Preview? = null, val error: String? = null,
+                              val stage: String? = null, val report: String? = null) {
     val message get() = when {
         running == null -> error ?: "Scan stopped"
+        stage != null -> stage + (preview?.let { "  ·  ${it.count} files" } ?: "")
         preview == null -> running.title + "…"
         running == Mode.APPS -> "Measuring apps  ·  ${preview.count} found"
         else -> "${running.title}  ·  ${preview.count} files  ·  ${size(preview.bytes)}"
@@ -46,6 +48,8 @@ internal object Scanning {
         var attempted = false
             private set
 
+        fun dismissReport() { mutable.value = state.value.copy(report = null) }
+
         fun stop(reset: Boolean = false) {
             worker?.cancel()
             signal?.cancel()
@@ -58,6 +62,8 @@ internal object Scanning {
 
         fun start(context: Context, mode: Mode) {
             if (state.value.running != null) return
+            if (mode == Mode.APPS && storage.state.value.running == Mode.BENCH) return
+            if (mode == Mode.BENCH && apps.state.value.running != null) return
             val app = context.applicationContext
             attempted = true
             val id = CancellationSignal()
@@ -74,6 +80,23 @@ internal object Scanning {
             worker = scope.launch {
                 val start = SystemClock.elapsedRealtime()
                 try {
+                    if (mode == Mode.BENCH) {
+                        val report = withContext(Dispatchers.IO) {
+                            Benchmark.run(checkNotNull(app.getSystemService(PowerManager::class.java))) { stage, preview ->
+                                scope.launch {
+                                    if (signal === id) {
+                                        mutable.value = state.value.copy(stage = stage, preview = preview)
+                                        service?.refresh()
+                                    }
+                                }
+                            }
+                        }
+                        if (signal === id) {
+                            prefs(app).edit().putString("benchmark", report).apply()
+                            mutable.value = ScanState(state.value.result, report = report)
+                        }
+                        return@launch
+                    }
                     val result = withContext(Dispatchers.IO) {
                         val builder = PreviewBuilder()
                         var next = 0L
@@ -93,6 +116,7 @@ internal object Scanning {
                         val tree = when (mode) {
                             Mode.QUICK -> Scans.indexed(app,id,publish)
                             Mode.DEEP -> Scans.deep(n,publish)
+                            Mode.BENCH -> error("Benchmark runs separately")
                             Mode.APPS -> null
                         }
                         val packages = if (mode == Mode.APPS) Scans.apps(app) { rows ->
