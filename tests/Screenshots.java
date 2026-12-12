@@ -168,7 +168,9 @@ public class Screenshots {
         for(int i=0;i<18;i++) review.file(download,"project"+i+".zip",61111111,1);
         review.file(review.folder("Movies"),"Trip.mp4",900000000,1750000000L);
         review.file(review.folder("Movies"),"Concert.mp4",700000000,1750000000L);
-        review.file(review.root,"archive",500000000,1);
+        review.file(review.root,"archive",500000000,1750000000L);
+        for(int i=0;i<150;i++) review.file(review.root,"backup-"+i+".bin",490000000-i*3000000,1750000000L);
+        review.file(review.folder("Movies"),"Hike.mp4",420000000,1750000000L);
         review.finish();
         storage.result=review;
         storage.full=storage.lastFull=false;
@@ -176,9 +178,28 @@ public class Screenshots {
         capture("review");
         View card=((android.view.ViewGroup)activity.list.getChildAt(0)).findViewWithTag("VIDEO");
         Assert.assertTrue(card.performClick());
-        Assert.assertEquals(2,activity.adapter.getCount());
+        Assert.assertEquals(3,activity.adapter.getCount());
         capture("review-videos");
         activity.onBackPressed();
-        Assert.assertEquals(0,activity.adapter.getCount());
+        Assert.assertEquals(review.files.size(),activity.adapter.getCount());
+        capture("review");
+        Assert.assertTrue(activity.list.findViewWithTag("LARGE").performClick());
+        Assert.assertEquals(151,activity.adapter.getCount());
+        capture("review-large");
+        scrollToEnd();
+        Assert.assertEquals("backup-149.bin",activity.adapter.getItem(150).name);
+        activity.onBackPressed();
+        capture("review");
+        activity.list.scrollListBy(activity.dp(640));
+        capture("review-ranked");
+        scrollToEnd();
+        Assert.assertEquals(review.files.size(),activity.list.getLastVisiblePosition());
+    }
+    void scrollToEnd() {
+        Assert.assertTrue(activity.list.canScrollVertically(1));
+        for(int i=0;i<100 && activity.list.canScrollVertically(1);i++)
+            activity.list.scrollListBy(700);
+        Assert.assertFalse(activity.list.canScrollVertically(1));
+        Assert.assertEquals(activity.adapter.getCount(),activity.list.getLastVisiblePosition());
     }
 }

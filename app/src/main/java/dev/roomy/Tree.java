@@ -68,6 +68,14 @@ final class Tree {
     static class Group {
         final Category category;
         final List<Node> items=new ArrayList<>();
+        // Keep the review total limited to matches while allowing continuous browsing.
+        final List<Node> smaller=new ArrayList<>();
+        final List<Node> rows=new AbstractList<Node>() {
+            public int size() { return items.size()+smaller.size(); }
+            public Node get(int i) {
+                return i<items.size()?items.get(i):smaller.get(i-items.size());
+            }
+        };
         long bytes;
         Group(Category category) { this.category=category; }
         void add(Node n) { items.add(n); bytes+=n.bytes; }
@@ -103,14 +111,20 @@ final class Tree {
             if (extension.equals("apk")) review.get(Category.APK).add(n);
             else if (download && n.modified>0 && n.modified<=now-90L*86400)
                 review.get(Category.DOWNLOAD).add(n);
-            else if (n.bytes>=500_000_000L)
-                review.get(video ? Category.VIDEO : Category.LARGE).add(n);
+            else {
+                Group group=review.get(video ? Category.VIDEO : Category.LARGE);
+                if (n.bytes>=500_000_000L) group.add(n);
+                else group.smaller.add(n);
+            }
         }
         for (Node dir : folders.values()) dir.children.sort(SIZE);
     }
 
     void remove(Node node) {
-        for(Group group:review.values()) if(group.items.remove(node)) group.bytes-=node.bytes;
+        for(Group group:review.values()) {
+            if(group.items.remove(node)) group.bytes-=node.bytes;
+            else group.smaller.remove(node);
+        }
         files.remove(node);
         videos.remove(node);
         downloads.remove(node);

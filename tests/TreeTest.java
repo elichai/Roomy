@@ -47,6 +47,11 @@ public class TreeTest {
         for(Tree.Group group:groups.review.values()) check(group.items.size()==1);
         check(groups.review.get(Tree.Category.DOWNLOAD).bytes==700000000);
         check(groups.review.get(Tree.Category.VIDEO).bytes==500000000);
+        Tree.Group large=groups.review.get(Tree.Category.LARGE);
+        check(large.rows.size()==3 && large.items.size()==1 && large.bytes==500000000);
+        check(large.rows.get(1).name.equals("small"));
+        groups.remove(large.rows.get(1));
+        check(large.rows.size()==2 && large.bytes==500000000);
         groups.remove(groups.files.get(0));
         check(groups.review.get(Tree.Category.APK).bytes==0);
         check(groups.review.get(Tree.Category.APK).items.isEmpty());

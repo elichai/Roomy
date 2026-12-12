@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         }
         body.addView(top);
         list=new ListView(this);
-        list.setDivider(null); list.setVerticalScrollBarEnabled(false);
+        list.setDivider(null); list.setVerticalScrollBarEnabled(tab==REVIEW || tab==1);
         LinearLayout head=vertical();
         head.setPadding(dp(20),dp(8),dp(20),dp(12));
         list.addHeaderView(head,null,false);
@@ -267,7 +267,9 @@ public class MainActivity extends Activity {
                 rows=partial.files;
             }
             gap(head,8);
-            head.addView(label(tab==2?"Live preview  ·  App settings unlock after scanning":"Live preview  ·  Tap a file to open it",13,SUB,false));
+            String hint=tab==2?"App settings unlock after scanning":tab==0?"Folders open after scanning":
+                    "Top 100 preview  ·  Full list after scanning";
+            head.addView(label(hint,13,SUB,false));
         }
         else if(visible.token!=null || !visible.message.isEmpty() || visible.result==null) {
             gap(head,24);
@@ -332,9 +334,11 @@ public class MainActivity extends Activity {
             head.addView(button("‹  Review files",false,()->select(REVIEW)));
             gap(head,16);
             head.addView(heading(category.title,28));
-            head.addView(label(category.reason+"  ·  "+size(group.bytes),15,SUB,false));
-            if(group.items.isEmpty()) head.addView(label("No files left in this group.",16,INK,false));
-            return group.items;
+            int matches=group.items.size();
+            String description=matches+(matches==1?" file":" files")+"  ·  "+size(group.bytes)+" total";
+            head.addView(label(description,15,SUB,false));
+            if(group.rows.isEmpty()) head.addView(label("No files left in this group.",16,INK,false));
+            return group.rows;
         }
         List<Tree.Group> groups=new ArrayList<>(result.review.values());
         groups.removeIf(group->group.items.isEmpty());
@@ -405,7 +409,12 @@ public class MainActivity extends Activity {
         if(!storage.lastFull) scan.addView(button("Run deep scan",false,()->{start(storage,true);render();}));
         head.addView(scan);
         if(result.skipped>0) head.addView(label(result.skipped+" skipped",13,SUB,false));
-        return Collections.emptyList();
+        if(!result.files.isEmpty()) {
+            gap(head,20);
+            head.addView(heading("Large files",24));
+            head.addView(label("All "+result.files.size()+" scanned files  ·  Largest first",14,SUB,false));
+        }
+        return result.files;
     }
 
     View mark(int k,int shade){
@@ -483,6 +492,9 @@ public class MainActivity extends Activity {
             else if(tab==1 || tab==REVIEW) detail=n.previewPath!=null?(n.previewPath.isEmpty()?"Shared storage":n.previewPath):n.parent==tree.root?"Shared storage":n.parent.path();
             else detail=date(n);
             r.detail.setText(detail);
+            boolean boundary=tab==REVIEW && category!=null && visible.token==null
+                && i==tree.review.get(category).items.size();
+            r.section.setVisibility(boundary?View.VISIBLE:View.GONE);
             return r;
         }
     }
@@ -515,19 +527,26 @@ public class MainActivity extends Activity {
         return n.modified==0?"Unknown date":java.text.DateFormat.getDateInstance().format(new Date(n.modified*1000));
     }
     class Row extends LinearLayout {
-        TextView title,detail,amount;
+        TextView title,detail,amount,section;
         Glyph icon;
         Row() {
-            super(MainActivity.this);setGravity(Gravity.CENTER_VERTICAL);
-            setPadding(dp(20),dp(11),dp(20),dp(11));
-            icon=new Glyph(1,INK);addView(icon,dp(42),dp(42));gap(this,12);
+            super(MainActivity.this);
+            setOrientation(VERTICAL);
+            section=label("Under 500 MB  ·  Excluded from review total",13,SUB,true);
+            section.setPadding(dp(20),dp(12),dp(20),dp(12));
+            section.setBackgroundColor(SOFT);
+            addView(section);
+            LinearLayout row=line();
+            addView(row);
+            row.setPadding(dp(20),dp(11),dp(20),dp(11));
+            icon=new Glyph(1,INK);row.addView(icon,dp(42),dp(42));gap(row,12);
             LinearLayout labels=vertical();
             title=label("",16,INK,true);detail=label("",13,SUB,false);
             for(TextView t:new TextView[]{title,detail}) {
                 t.setSingleLine();t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);labels.addView(t);
             }
-            stretch(this,labels);gap(this,10);
-            amount=measurement("",14,INK);addView(amount);
+            stretch(row,labels);gap(row,10);
+            amount=measurement("",14,INK);row.addView(amount);
         }
     }
     void inspect(Node n) {
@@ -660,9 +679,13 @@ public class MainActivity extends Activity {
                 } catch(RuntimeException ignored) { /* Android can reconcile its index later. */ }
                 runOnUiThread(()->{
                     if(isDestroyed()) return;
+                    int position=list.getFirstVisiblePosition();
+                    int offset=list.getChildCount()==0?0:list.getChildAt(0).getTop();
                     if(tree==original) tree.remove(n);
                     else start(storage,storage.full);
-                    space();render();toast("File deleted");
+                    space();render();
+                    if(position>0 || offset<0) list.setSelectionFromTop(position,offset);
+                    toast("File deleted");
                 });
             } catch(Exception e) {
                 runOnUiThread(()->toast("Could not delete. Check file access and refresh the scan."));
