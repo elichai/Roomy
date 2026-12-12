@@ -1,4 +1,19 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroup 'com.google.testing.platform' } }
+        mavenCentral()
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'com.android.application') useModule("com.android.tools.build:gradle:${requested.version}")
+        }
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google { content { includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]android.*'; includeGroup 'com.google.test.platform'; includeGroup 'com.google.testing.platform' } }
+        mavenCentral()
+    }
+}
 rootProject.name = 'Roomy'
 include ':app'
-dependencyResolutionManagement { repositories { google(); mavenCentral() } }

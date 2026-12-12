@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-src=../app/src/main/java/dev/roomy
+src=baseline
 rustc --edition=2021 -O -C panic=abort --crate-type staticlib walk.rs -o "$tmp/libwalk.a"
 cc -O3 -shared -fPIC -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" bridge.c "$tmp/libwalk.a" -ldl -lm -pthread -o "$tmp/libbench.so"
 if [[ -n "${ECJ:-}" ]]; then
