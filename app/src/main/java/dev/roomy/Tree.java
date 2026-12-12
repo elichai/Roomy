@@ -59,30 +59,58 @@ final class Tree {
         files.add(node);
     }
 
+    enum Category {
+        VIDEO("Large videos","500 MB+"), DOWNLOAD("Old downloads","90+ days old"),
+        LARGE("Other large files","500 MB+"), APK("Installers","APK");
+        final String title, reason;
+        Category(String title,String reason) { this.title=title; this.reason=reason; }
+    }
+    static class Group {
+        final Category category;
+        final List<Node> items=new ArrayList<>();
+        long bytes;
+        Group(Category category) { this.category=category; }
+        void add(Node n) { items.add(n); bytes+=n.bytes; }
+    }
+    final EnumMap<Category,Group> review=new EnumMap<>(Category.class);
+
     void finish() {
+        for(Category c:Category.values()) review.put(c,new Group(c));
         files.sort(SIZE);
         videos.clear();
         downloads.clear();
         old.clear();
-        long cutoff = System.currentTimeMillis()/1000 - 365L*86400;
+        long now = System.currentTimeMillis()/1000;
+        long cutoff = now - 365L*86400;
         for (Node n : files) {
             if (n.parent == null) continue;
             Node top = n.parent;
             while (top.parent != null && top.parent != root) top = top.parent;
-            if (top.name.equalsIgnoreCase("Download")) downloads.add(n);
+            boolean download = top.name.equalsIgnoreCase("Download");
+            if (download) downloads.add(n);
             if (n.modified > 0 && n.modified < cutoff) old.add(n);
             int i = n.name.lastIndexOf('.');
-            if (i < 0 || n.name.length()-i > 5) continue;
-            switch (n.name.substring(i+1).toLowerCase(Locale.ROOT)) {
+            String extension = i < 0 || n.name.length()-i > 5 ? "" :
+                    n.name.substring(i+1).toLowerCase(Locale.ROOT);
+            boolean video = false;
+            switch (extension) {
                 case "mp4": case "mov": case "avi": case "m4v": case "3gp":
                 case "webm": case "mkv": case "mpeg": case "wmv": case "flv":
                     videos.add(n);
+                    video = true;
             }
+            if (n.bytes==0) continue;
+            if (extension.equals("apk")) review.get(Category.APK).add(n);
+            else if (download && n.modified>0 && n.modified<=now-90L*86400)
+                review.get(Category.DOWNLOAD).add(n);
+            else if (n.bytes>=500_000_000L)
+                review.get(video ? Category.VIDEO : Category.LARGE).add(n);
         }
         for (Node dir : folders.values()) dir.children.sort(SIZE);
     }
 
     void remove(Node node) {
+        for(Group group:review.values()) if(group.items.remove(node)) group.bytes-=node.bytes;
         files.remove(node);
         videos.remove(node);
         downloads.remove(node);

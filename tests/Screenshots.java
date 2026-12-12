@@ -157,5 +157,23 @@ public class Screenshots {
         }
         activity.select(2);
         capture("apps");
+        Tree review=new Tree();
+        Tree.Node download=review.folder("Download/Projects");
+        for(int i=0;i<7;i++) review.file(download,"installer"+i+".APK",57142857,1);
+        for(int i=0;i<18;i++) review.file(download,"project"+i+".zip",61111111,1);
+        review.file(review.folder("Movies"),"Trip.mp4",900000000,1750000000L);
+        review.file(review.folder("Movies"),"Concert.mp4",700000000,1750000000L);
+        review.file(review.root,"archive",500000000,1);
+        review.finish();
+        storage.result=review;
+        storage.full=storage.lastFull=false;
+        activity.select(3);
+        capture("review");
+        View card=((android.view.ViewGroup)activity.list.getChildAt(0)).findViewWithTag("VIDEO");
+        Assert.assertTrue(card.performClick());
+        Assert.assertEquals(2,activity.adapter.getCount());
+        capture("review-videos");
+        activity.onBackPressed();
+        Assert.assertEquals(0,activity.adapter.getCount());
     }
 }

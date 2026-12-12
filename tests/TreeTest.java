@@ -35,6 +35,21 @@ public class TreeTest {
         partition(nodes,i,end,bytes-part);
     }
     public static void main(String[] args) {
+        Tree groups=new Tree();
+        Node down=groups.folder("Download/subfolder");
+        groups.file(down,"game.APK",900000000,1);
+        groups.file(down,"clip.mov",700000000,1);
+        groups.file(down,"movie.MP4",500000000,0);
+        groups.file(groups.root,"backup",500000000,1);
+        groups.file(groups.root,"small",499999999,1);
+        groups.file(down,"recent",1,System.currentTimeMillis()/1000);
+        groups.finish();
+        for(Tree.Group group:groups.review.values()) check(group.items.size()==1);
+        check(groups.review.get(Tree.Category.DOWNLOAD).bytes==700000000);
+        check(groups.review.get(Tree.Category.VIDEO).bytes==500000000);
+        groups.remove(groups.files.get(0));
+        check(groups.review.get(Tree.Category.APK).bytes==0);
+        check(groups.review.get(Tree.Category.APK).items.isEmpty());
         Tree t=new Tree();
         Node d=t.folder("Download/2025");
         check(d==t.folder("Download/2025"));

@@ -1,6 +1,12 @@
-# Roomy 1.2
+# Roomy 1.3
 
 Native Java storage explorer for Android 11 and later. The APK is a locally signed test build. The project uses only Android platform APIs and requests no internet permission.
+
+<img src="screenshots/review.png" width="260" alt="Review files"> <img src="screenshots/map.png" width="260" alt="Folder map"> <img src="screenshots/files.png" width="260" alt="Largest files">
+
+## Review files
+
+Review ranks groups by size using the completed scan. Each nonempty file appears at most once. APK installers take priority, then downloads last modified at least 90 days ago, then videos of at least 500 MB and other files of at least 500 MB. These totals show files worth inspecting. Only you can decide which ones to delete. App caches are shown separately.
 
 ## First scan
 

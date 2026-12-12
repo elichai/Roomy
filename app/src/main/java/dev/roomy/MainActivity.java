@@ -106,12 +106,13 @@ public class MainActivity extends Activity {
         super.onStop();
     }
     @Override public void onBackPressed() {
-        if(tab!=0) select(0);
+        if(tab==REVIEW && category!=null) select(REVIEW);
+        else if(tab!=0) select(0);
         else if(dir!=null && dir.parent!=null) open(dir.parent);
         else super.onBackPressed();
     }
     void select(int t) {
-        tab=t; filter=0;
+        tab=t; filter=0; category=null;
         if(t==2 && usageAllowed && !apps.attempted) start(apps,false);
         render();
     }
@@ -170,7 +171,9 @@ public class MainActivity extends Activity {
         stretch(top,label("Roomy",23,INK,true));
         boolean allowed=tab==2?usageAllowed:filesAllowed;
         if(allowed) {
-            if(tab!=2 && storage.token==null) {
+            if(tab==REVIEW && storage.token==null && tree!=null) {
+                top.addView(label(storage.lastFull?"Deep scan":"Quick scan",14,SUB,false));
+            } else if(tab!=2 && storage.token==null) {
                 top.addView(button(storage.full?"Quick scan":"Deep scan",false,()->{
                     start(storage,!storage.full); render();
                 }));
@@ -196,13 +199,13 @@ public class MainActivity extends Activity {
         body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=line(); nav.setBackgroundColor(WHITE);
         nav.setPadding(0,dp(8),0,dp(8));
-        for(int i=0;i<3;i++) {
+        for(int i:new int[]{0,REVIEW,1,2}) {
             int k=i,c=i==tab?PURPLE:SUB;
             LinearLayout item=vertical(); item.setGravity(Gravity.CENTER);
-            Glyph icon=new Glyph(i,c);
+            View icon=i==REVIEW?mark(4,c):new Glyph(i,c);
             if(i==tab) icon.setBackground(round(SOFT,18));
             item.addView(icon,dp(60),dp(32));
-            TextView caption=label(new String[]{"Map","Large files","Apps"}[i],12,c,true);
+            TextView caption=label(new String[]{"Map","Large files","Apps","Review"}[i],12,c,true);
             caption.setGravity(Gravity.CENTER);
             item.addView(caption);
             item.setOnClickListener(v->{if(tab==0 && k==0 && tree!=null) dir=tree.root; select(k);});
@@ -242,7 +245,7 @@ public class MainActivity extends Activity {
                 liveMap=new Tiles(rows,partial.root.bytes);
                 head.addView(liveMap,-1,dp(222));
             } else {
-                head.addView(label(tab==1?"Largest so far":"Largest apps so far",22,INK,true));
+                head.addView(label(tab==2?"Largest apps so far":"Largest so far",22,INK,true));
                 rows=partial.files;
             }
             gap(head,8);
@@ -258,6 +261,8 @@ public class MainActivity extends Activity {
                 gap(head,12);
                 head.addView(button("Scan again",true,()->{start(visible,visible.full);render();}));
             }
+        } else if(tab==REVIEW) {
+            rows=reviewPage(head,visible.result);
         } else {
             Tree result=visible.result;
             if(tab==0) {
@@ -286,7 +291,7 @@ public class MainActivity extends Activity {
                 if(filter!=0) rows=filtered(result);
             }
             gap(head,10);
-            String info=tab==2?rows.size()+" apps / UID groups":
+            String info=tab==2?rows.size()+" entries":
                 (tab==0?dir.files:rows.size())+" files  ·  "+(storage.lastFull?"Deep scan":"File index");
             info+=String.format(Locale.US,"  ·  %.2f s",visible.elapsed/1000.0);
             if(result.skipped>0) info+="  ·  "+result.skipped+" skipped";
@@ -299,6 +304,115 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener((p,v,pos,id)->inspect(adapter.getItem(pos-1)));
     }
 
+    private Tree.Category category;
+    private static final int REVIEW=3;
+    private static final int[] REVIEW_COLORS={0xff98e6c6,0xffffb98e,0xffb1cfff,0xffe2d4ff};
+
+    List<Node> reviewPage(LinearLayout head,Tree result) {
+        if(category!=null) {
+            Tree.Group group=result.review.get(category);
+            head.addView(button("‹  Review files",false,()->select(REVIEW)));
+            gap(head,16);
+            head.addView(label(category.title,26,INK,true));
+            head.addView(label(category.reason+"  ·  "+size(group.bytes),15,SUB,false));
+            if(group.items.isEmpty()) head.addView(label("No files left in this group.",16,INK,false));
+            return group.items;
+        }
+        List<Tree.Group> groups=new ArrayList<>(result.review.values());
+        groups.removeIf(group->group.items.isEmpty());
+        groups.sort((a,b)->Long.compare(b.bytes,a.bytes));
+        int count=0;
+        long total=0;
+        for(Tree.Group group:groups) {
+            count+=group.items.size();
+            total+=group.bytes;
+        }
+        head.addView(label("Review files",30,INK,true)); gap(head,12);
+        LinearLayout summary=vertical();
+        summary.setBackground(round(PURPLE,22));
+        summary.setPadding(dp(18),dp(14),dp(18),dp(16));
+        if(count==0) {
+            summary.addView(label("No files match",21,WHITE,true));
+            summary.addView(label("Checked for APKs, old downloads and files of 500 MB or more.",15,WHITE,false));
+        } else {
+            LinearLayout amount=line();
+            amount.addView(label(size(total),32,WHITE,true));gap(amount,10);
+            stretch(amount,label("across "+count+(count==1?" file":" files"),16,WHITE,false));
+            summary.addView(amount);gap(summary,10);
+            LinearLayout strip=line();
+            for(Tree.Group group:groups) {
+                View bar=new View(this);
+                bar.setBackground(round(REVIEW_COLORS[group.category.ordinal()],4));
+                if(strip.getChildCount()>0) gap(strip,4);
+                strip.addView(bar,new LinearLayout.LayoutParams(0,dp(9),group.bytes/(float)total));
+            }
+            summary.addView(strip);gap(summary,12);
+            summary.addView(label("Open files to decide what to keep.",15,WHITE,false));
+        }
+        head.addView(summary);gap(head,20);
+        if(count>0) {
+            head.addView(label("By category",18,INK,true));gap(head,10);
+            LinearLayout card=vertical();card.setBackground(round(WHITE,20));
+            for(Tree.Group group:groups) {
+                int kind=group.category.ordinal();
+                LinearLayout row=line();
+                row.setPadding(dp(12),dp(13),dp(12),dp(13));
+                View icon=mark(kind,INK);
+                icon.setBackground(round(REVIEW_COLORS[kind],13));
+                row.addView(icon,dp(42),dp(42));gap(row,12);
+                LinearLayout labels=vertical();
+                labels.addView(label(group.category.title,16,INK,true));
+                int n=group.items.size();
+                labels.addView(label(n+(n==1?" file":" files")+"  ·  "+group.category.reason,13,SUB,false));
+                stretch(row,labels);
+                row.addView(label(size(group.bytes),15,INK,true));gap(row,8);
+                row.addView(label("›",23,SUB,false));
+                row.setTag(group.category.name());
+                row.setOnClickListener(v->{category=group.category;render();});
+                if(card.getChildCount()>0) {
+                    View rule=new View(this);rule.setBackgroundColor(BG);card.addView(rule,-1,dp(1));
+                }
+                card.addView(row);
+            }
+            head.addView(card);gap(head,16);
+        }
+        LinearLayout cache=line();
+        cache.setPadding(dp(14),dp(12),dp(14),dp(12));cache.setBackground(round(SOFT,16));
+        cache.addView(new Glyph(2,PURPLE),dp(24),dp(24));gap(cache,12);
+        stretch(cache,label("Review app caches",16,PURPLE,true));cache.addView(label("›",22,PURPLE,true));
+        cache.setOnClickListener(v->{select(2);filter=1;render();});
+        head.addView(cache);gap(head,12);
+        LinearLayout scan=line();
+        stretch(scan,label(storage.lastFull?"Deep scan complete":"Indexed files only",14,SUB,false));
+        if(!storage.lastFull) scan.addView(button("Run deep scan",false,()->{start(storage,true);render();}));
+        head.addView(scan);
+        if(result.skipped>0) head.addView(label(result.skipped+" skipped",13,SUB,false));
+        return Collections.emptyList();
+    }
+
+    View mark(int k,int shade){
+        return new View(this){
+            protected void onDraw(Canvas c){
+                c.save(); c.translate(getWidth()/2,getHeight()/2); c.scale(getResources().getDisplayMetrics().density,getResources().getDisplayMetrics().density);
+                Paint p=new Paint(1);p.setColor(shade);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);p.setStyle(Paint.Style.STROKE);
+                if(k==0){
+                    c.drawRoundRect(-11,-8,11,8,3,3,p);
+                    Path tri=new Path();tri.moveTo(-2,-3);tri.lineTo(3,0);tri.lineTo(-2,3);tri.close();
+                    p.setStyle(Paint.Style.FILL);c.drawPath(tri,p);
+                }else if(k==1){
+                    c.drawLine(0,-10,0,3,p);c.drawLine(-5,-2,0,3,p);c.drawLine(5,-2,0,3,p);
+                    c.drawLine(-9,4,-9,9,p);c.drawLine(-9,9,9,9,p);c.drawLine(9,4,9,9,p);
+                }else if(k==2){
+                    c.drawRoundRect(-9,-9,9,9,2,2,p);c.drawLine(-9,-3,9,-3,p);c.drawLine(-2,2,2,2,p);
+                }else if(k==3){
+                    c.drawRoundRect(-10,-8,10,8,3,3,p);c.drawLine(-5,0,5,0,p);c.drawLine(0,-5,0,5,p);
+                }else{
+                    c.drawCircle(0,0,9,p);c.drawLine(-4,0,-1,3,p);c.drawLine(-1,3,5,-3,p);
+                }
+                c.restore();
+            }
+        };
+    }
     void access(LinearLayout head) {
         boolean a=tab==2;
         LinearLayout card=vertical();
@@ -341,7 +455,8 @@ public class MainActivity extends Activity {
                 detail=filter==1?"Cache  ·  "+size(n.bytes)+" total":size(n.cache)+" cache";
                 if(n.files>1) detail+="  ·  "+n.files+" shared";
             } else if(n.children!=null) detail=n.files+" files";
-            else if(tab==1) detail=n.previewPath!=null?(n.previewPath.isEmpty()?"Shared storage":n.previewPath):n.parent==tree.root?"Shared storage":n.parent.path();
+            else if(tab==REVIEW && n.previewPath==null) detail=date(n)+"  ·  "+(n.parent==tree.root?"Shared storage":n.parent.path());
+            else if(tab==1 || tab==REVIEW) detail=n.previewPath!=null?(n.previewPath.isEmpty()?"Shared storage":n.previewPath):n.parent==tree.root?"Shared storage":n.parent.path();
             else detail=date(n);
             r.detail.setText(detail);
             return r;
