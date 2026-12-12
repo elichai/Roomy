@@ -27,7 +27,7 @@ Tap the **gear** next to Deep scan. Auto uses the processor count Android report
 
 For a phone-specific comparison, run one warm-up, then alternate four and eight workers three times each without changing files. Compare the middle time for each setting with similar battery temperature, file counts and skipped totals. Prefer fewer workers if times are similar. The worker count bounds concurrent filesystem tasks. Kotlin coroutines reuse threads on Dispatchers.IO. Filesystem calls still block a thread, and increasing the limit can increase contention.
 
-The [Java and Rust experiment](benchmarks/README.md) uses the archived Roomy 1.5 Java baseline on Linux. It is separate from the Kotlin app and does not predict Android performance.
+The [Java, Kotlin and Rust benchmark](benchmarks/README.md) compares Roomy 2.0 with the archived 1.5 scanner and a Rust prototype on Linux. It is separate from the Kotlin app and does not predict Android performance.
 
 ## Background and live results
 
