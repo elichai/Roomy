@@ -1,0 +1,9 @@
+<resources>
+    <style name="Roomy" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F7F5EC</item>
+        <item name="android:colorAccent">#20604E</item>
+        <item name="android:colorPrimary">#133D34</item>
+        <item name="android:colorControlHighlight">#26133D34</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+</resources>

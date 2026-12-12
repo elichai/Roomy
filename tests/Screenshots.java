@@ -131,6 +131,11 @@ public class Screenshots {
                 storage.stop();
             }
         }
+        // Include different file types in the ranked list and detail panel.
+        t.file(t.folder("Download"),"Project archive.zip",1350000000,1700000000L);
+        t.file(t.folder("Music"),"Live at the park.flac",328000000,1700000000L);
+        t.file(t.folder("Documents"),"Field guide.pdf",151000000,1700000000L);
+        t.file(t.folder("DCIM"),"Sunrise.mp4",1800000000,1700000000L);
         t.finish();
         storage.elapsed=1280;
         storage.result=activity.tree=t;

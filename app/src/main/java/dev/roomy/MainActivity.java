@@ -16,9 +16,10 @@ import java.util.function.Consumer;
 import dev.roomy.Tree.Node;
 
 public class MainActivity extends Activity {
-    static final int INK=0xff1d2035, SUB=0xff64677b, BG=0xfff6f7fb, PURPLE=0xff5543bf,
-            SOFT=0xffe8e5ff, WHITE=Color.WHITE;
-    static final int[] COLORS={0xff6051cc,0xff94e1c4,0xffffba8e,0xffa8ccff,0xfff6df86,0xffd1bdff,0xffdee1ed};
+    static final int INK=0xff182e28, SUB=0xff59665d, BG=0xfff7f5ec, PINE=0xff133d34,
+            SOFT=0xffe2e9d9, WHITE=0xfffffef8, ORANGE=0xffff8650, LEAF=0xffb5ce86,
+            GOLD=0xffedc366, SKY=0xffa4c9c6, LINE=0xffdcded1;
+    static final int[] COLORS={PINE,ORANGE,LEAF,SKY,GOLD,0xffd6bbaa,LINE};
     LinearLayout body;
     ListView list;
     Tree tree;
@@ -143,9 +144,21 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.create(Typeface.DEFAULT,bold?700:400,false));
         t.setGravity(Gravity.CENTER_VERTICAL); return t;
     }
+    TextView heading(String text,int sp) {
+        TextView title=label(text,sp,INK,true);
+        title.setTypeface(Typeface.SERIF,Typeface.BOLD);
+        title.setLetterSpacing(-0.035f);
+        return title;
+    }
+    TextView measurement(String text,int sp,int color) {
+        TextView value=label(text,sp,color,true);
+        value.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
+        value.setLetterSpacing(-0.035f);
+        return value;
+    }
     TextView button(String s,boolean primary,Runnable click) {
-        TextView t=label(s,14,primary?WHITE:PURPLE,true);
-        t.setBackground(round(primary?PURPLE:SOFT,24));
+        TextView t=label(s,14,primary?WHITE:PINE,true);
+        t.setBackground(round(primary?PINE:SOFT,7));
         t.setGravity(Gravity.CENTER); t.setMinHeight(dp(44));
         t.setPadding(dp(16),dp(6),dp(16),dp(6)); t.setOnClickListener(v->click.run()); return t;
     }
@@ -167,8 +180,11 @@ public class MainActivity extends Activity {
 
         LinearLayout top=line();
         top.setPadding(dp(20),dp(12),dp(16),dp(10));
-        top.addView(new Glyph(0,PURPLE),dp(26),dp(26)); gap(top,9);
-        stretch(top,label("Roomy",23,INK,true));
+        top.addView(new Glyph(5,PINE),dp(30),dp(30)); gap(top,6);
+        TextView wordmark=label("Roomy",25,PINE,true);
+        wordmark.setTypeface(Typeface.create(Typeface.DEFAULT,900,false));
+        wordmark.setLetterSpacing(-0.055f);
+        stretch(top,wordmark);
         boolean allowed=tab==2?usageAllowed:filesAllowed;
         if(allowed) {
             if(tab==REVIEW && storage.token==null && tree!=null) {
@@ -197,13 +213,12 @@ public class MainActivity extends Activity {
         head.setPadding(dp(20),dp(8),dp(20),dp(12));
         list.addHeaderView(head,null,false);
         body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=line(); nav.setBackgroundColor(WHITE);
+        LinearLayout nav=line(); nav.setBackgroundColor(PINE);
         nav.setPadding(0,dp(8),0,dp(8));
         for(int i:new int[]{0,REVIEW,1,2}) {
-            int k=i,c=i==tab?PURPLE:SUB;
+            int k=i,c=i==tab?ORANGE:0xffd9e3d5;
             LinearLayout item=vertical(); item.setGravity(Gravity.CENTER);
             View icon=i==REVIEW?mark(4,c):new Glyph(i,c);
-            if(i==tab) icon.setBackground(round(SOFT,18));
             item.addView(icon,dp(60),dp(32));
             TextView caption=label(new String[]{"Map","Large files","Apps","Review"}[i],12,c,true);
             caption.setGravity(Gravity.CENTER);
@@ -214,18 +229,21 @@ public class MainActivity extends Activity {
         body.addView(nav);
         if(tab==0) {
             LinearLayout meter=line();
-            stretch(meter,label(size(free)+" free",27,INK,true));
-            meter.addView(label("of "+size(capacity),15,SUB,false));
+            stretch(meter,heading(size(free)+" free",30));
+            meter.addView(measurement("of "+size(capacity),13,SUB));
             head.addView(meter); gap(head,10);
             View bar=new View(this) {
+                final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
                 protected void onDraw(Canvas canvas) {
-                    Paint p=new Paint(1); p.setColor(0xffe1e3ee);
-                    canvas.drawRoundRect(0,0,getWidth(),getHeight(),dp(6),dp(6),p);
-                    p.setColor(PURPLE);
-                    canvas.drawRoundRect(0,0,getWidth()*(1-free/(float)capacity),getHeight(),dp(6),dp(6),p);
+                    float step=getWidth()/48f;
+                    float used=capacity>0?48*(1-free/(float)capacity):0;
+                    for(int i=0;i<48;i++) {
+                        paint.setColor(i>=used?LINE:i+1>=used?ORANGE:PINE);
+                        canvas.drawRect(step*i,0,step*(i+1)-dp(1.5f),getHeight(),paint);
+                    }
                 }
             };
-            head.addView(bar,-1,dp(10)); gap(head,6);
+            head.addView(bar,-1,dp(16)); gap(head,6);
             head.addView(label(size(capacity-free)+" used on internal storage",13,SUB,false));
             gap(head,22);
         }
@@ -233,8 +251,8 @@ public class MainActivity extends Activity {
         if(!allowed) access(head);
         else if(visible.preview!=null) {
             Tree partial=visible.preview;
-            live=label(visible.message,15,PURPLE,true);
-            GradientDrawable dot=round(PURPLE,6);
+            live=label(visible.message,15,PINE,true);
+            GradientDrawable dot=round(PINE,6);
             dot.setSize(dp(9),dp(9));
             live.setCompoundDrawablesWithIntrinsicBounds(dot,null,null,null);
             live.setCompoundDrawablePadding(dp(8));
@@ -270,7 +288,7 @@ public class MainActivity extends Activity {
                 if(dir.parent!=null) { title.addView(button("↑ Up",false,()->open(dir.parent)));gap(title,10); }
                 TextView name=label(dir.name,21,INK,true);
                 name.setMaxLines(2); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                stretch(title,name);title.addView(label(size(dir.bytes),17,PURPLE,true));
+                stretch(title,name);title.addView(measurement(size(dir.bytes),15,PINE));
                 head.addView(title);
                 rows=dir.children;
                 if(dir.bytes>0) {
@@ -278,7 +296,7 @@ public class MainActivity extends Activity {
                     head.addView(new Tiles(rows,dir.bytes),-1,dp(222));
                 }
             } else {
-                head.addView(label(tab==1?"Large files":"Apps",28,INK,true)); gap(head,12);
+                head.addView(heading(tab==1?"Large files":"Apps",32)); gap(head,12);
                 String[] options=tab==2?new String[]{"Total size","Cache"}:new String[]{"All","Videos","Downloads","1y+ old"};
                 LinearLayout chips=line();
                 for(int i=0;i<options.length;i++) {
@@ -306,14 +324,14 @@ public class MainActivity extends Activity {
 
     private Tree.Category category;
     private static final int REVIEW=3;
-    private static final int[] REVIEW_COLORS={0xff98e6c6,0xffffb98e,0xffb1cfff,0xffe2d4ff};
+    private static final int[] REVIEW_COLORS={ORANGE,LEAF,SKY,GOLD};
 
     List<Node> reviewPage(LinearLayout head,Tree result) {
         if(category!=null) {
             Tree.Group group=result.review.get(category);
             head.addView(button("‹  Review files",false,()->select(REVIEW)));
             gap(head,16);
-            head.addView(label(category.title,26,INK,true));
+            head.addView(heading(category.title,28));
             head.addView(label(category.reason+"  ·  "+size(group.bytes),15,SUB,false));
             if(group.items.isEmpty()) head.addView(label("No files left in this group.",16,INK,false));
             return group.items;
@@ -327,9 +345,9 @@ public class MainActivity extends Activity {
             count+=group.items.size();
             total+=group.bytes;
         }
-        head.addView(label("Review files",30,INK,true)); gap(head,12);
+        head.addView(heading("Review files",32)); gap(head,12);
         LinearLayout summary=vertical();
-        summary.setBackground(round(PURPLE,22));
+        summary.setBackground(round(PINE,10));
         summary.setPadding(dp(18),dp(14),dp(18),dp(16));
         if(count==0) {
             summary.addView(label("No files match",21,WHITE,true));
@@ -342,7 +360,7 @@ public class MainActivity extends Activity {
             LinearLayout strip=line();
             for(Tree.Group group:groups) {
                 View bar=new View(this);
-                bar.setBackground(round(REVIEW_COLORS[group.category.ordinal()],4));
+                bar.setBackground(round(REVIEW_COLORS[group.category.ordinal()],1));
                 if(strip.getChildCount()>0) gap(strip,4);
                 strip.addView(bar,new LinearLayout.LayoutParams(0,dp(9),group.bytes/(float)total));
             }
@@ -351,35 +369,35 @@ public class MainActivity extends Activity {
         }
         head.addView(summary);gap(head,20);
         if(count>0) {
-            head.addView(label("By category",18,INK,true));gap(head,10);
-            LinearLayout card=vertical();card.setBackground(round(WHITE,20));
+            head.addView(label("By category",18,PINE,true));gap(head,10);
+            LinearLayout card=vertical();card.setBackground(round(WHITE,10));
             for(Tree.Group group:groups) {
                 int kind=group.category.ordinal();
                 LinearLayout row=line();
                 row.setPadding(dp(12),dp(13),dp(12),dp(13));
                 View icon=mark(kind,INK);
-                icon.setBackground(round(REVIEW_COLORS[kind],13));
+                icon.setBackground(round(REVIEW_COLORS[kind],6));
                 row.addView(icon,dp(42),dp(42));gap(row,12);
                 LinearLayout labels=vertical();
                 labels.addView(label(group.category.title,16,INK,true));
                 int n=group.items.size();
                 labels.addView(label(n+(n==1?" file":" files")+"  ·  "+group.category.reason,13,SUB,false));
                 stretch(row,labels);
-                row.addView(label(size(group.bytes),15,INK,true));gap(row,8);
+                row.addView(measurement(size(group.bytes),14,INK));gap(row,8);
                 row.addView(label("›",23,SUB,false));
                 row.setTag(group.category.name());
                 row.setOnClickListener(v->{category=group.category;render();});
                 if(card.getChildCount()>0) {
-                    View rule=new View(this);rule.setBackgroundColor(BG);card.addView(rule,-1,dp(1));
+                    View rule=new View(this);rule.setBackgroundColor(LINE);card.addView(rule,-1,dp(1));
                 }
                 card.addView(row);
             }
             head.addView(card);gap(head,16);
         }
         LinearLayout cache=line();
-        cache.setPadding(dp(14),dp(12),dp(14),dp(12));cache.setBackground(round(SOFT,16));
-        cache.addView(new Glyph(2,PURPLE),dp(24),dp(24));gap(cache,12);
-        stretch(cache,label("Review app caches",16,PURPLE,true));cache.addView(label("›",22,PURPLE,true));
+        cache.setPadding(dp(14),dp(12),dp(14),dp(12));cache.setBackground(round(SOFT,8));
+        cache.addView(new Glyph(2,PINE),dp(24),dp(24));gap(cache,12);
+        stretch(cache,label("Review app caches",16,PINE,true));cache.addView(label("›",22,PINE,true));
         cache.setOnClickListener(v->{select(2);filter=1;render();});
         head.addView(cache);gap(head,12);
         LinearLayout scan=line();
@@ -416,8 +434,8 @@ public class MainActivity extends Activity {
     void access(LinearLayout head) {
         boolean a=tab==2;
         LinearLayout card=vertical();
-        card.setBackground(round(WHITE,24));card.setPadding(dp(20),dp(24),dp(20),dp(24));
-        card.addView(new Glyph(a?2:0,PURPLE),dp(48),dp(48));gap(card,12);
+        card.setBackground(round(WHITE,14));card.setPadding(dp(20),dp(24),dp(20),dp(24));
+        card.addView(new Glyph(a?2:0,PINE),dp(48),dp(48));gap(card,12);
         card.addView(label(a?"Compare app sizes":"Map your files",24,INK,true));gap(card,8);
         card.addView(label(a?"Enable usage access for Roomy to measure apps, data and cache. Open an app’s settings to manage it.":
             "Allow all files access for Roomy to measure shared folders and find large files. Your data stays on this device. Nothing is deleted automatically.",16,SUB,false));
@@ -445,9 +463,15 @@ public class MainActivity extends Activity {
             Row r=view==null?new Row():(Row)view;
             Node n=getItem(i);
             int color=COLORS[Math.min(i,6)];
-            r.icon.kind=n.pkg!=null?2:n.children!=null?4:1;
-            r.icon.color=i==0?WHITE:INK;
-            r.icon.setBackground(round(color,12));r.icon.invalidate();
+            r.icon.kind=n.children!=null?4:1;
+            if(tab!=0) {
+                String badge=n.pkg==null?extension(n.name):initials(n.name);
+                r.icon.badge=badge;
+                r.icon.kind=badge.isEmpty()?1:6;
+                color=n.pkg==null?fileColor(badge):COLORS[1+Math.floorMod(n.pkg.hashCode(),5)];
+            }
+            r.icon.color=color==PINE?WHITE:INK;
+            r.icon.setBackground(round(color,6));r.icon.invalidate();
             r.title.setText(n.name);
             r.amount.setText(size(tab==2 && filter==1?n.cache:n.bytes));
             String detail;
@@ -461,6 +485,31 @@ public class MainActivity extends Activity {
             r.detail.setText(detail);
             return r;
         }
+    }
+    int fileColor(String ext) {
+        switch(ext) {
+            case "MP4": case "MOV": case "AVI": case "MKV": case "M4V": case "WEBM":
+                return ORANGE;
+            case "ZIP": case "TAR": case "GZ": case "7Z": case "RAR": return GOLD;
+            case "JPG": case "JPEG": case "HEIC": case "PNG": case "WEBP": return SKY;
+            case "MP3": case "M4A": case "FLAC": case "WAV": return LEAF;
+            case "APK": case "PDF": return COLORS[5];
+            default: return LINE;
+        }
+    }
+    String extension(String name) {
+        int dot=name.lastIndexOf('.');
+        if(dot<=0 || name.length()-dot>5) return "";
+        return name.substring(dot+1).toUpperCase(Locale.ROOT);
+    }
+    String initials(String name) {
+        String[] parts=name.trim().split("\\s+",3);
+        if(parts.length==1 && parts[0].codePointCount(0,parts[0].length())>=2)
+            return parts[0].substring(0,parts[0].offsetByCodePoints(0,2));
+        StringBuilder out=new StringBuilder();
+        for(int j=0;j<Math.min(parts.length,2);j++)
+            if(!parts[j].isEmpty()) out.appendCodePoint(parts[j].codePointAt(0));
+        return out.toString().toUpperCase(Locale.ROOT);
     }
     String date(Node n) {
         return n.modified==0?"Unknown date":java.text.DateFormat.getDateInstance().format(new Date(n.modified*1000));
@@ -478,7 +527,7 @@ public class MainActivity extends Activity {
                 t.setSingleLine();t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);labels.addView(t);
             }
             stretch(this,labels);gap(this,10);
-            amount=label("",15,INK,true);addView(amount);
+            amount=measurement("",14,INK);addView(amount);
         }
     }
     void inspect(Node n) {
@@ -503,8 +552,10 @@ public class MainActivity extends Activity {
         LinearLayout panel=vertical();
         panel.setPadding(dp(22),dp(18),dp(22),dp(12));
         LinearLayout heading=line();
-        Glyph icon=new Glyph(1,PURPLE);
-        icon.setBackground(round(SOFT,14));
+        Glyph icon=new Glyph(1,PINE);
+        icon.badge=extension(n.name);
+        if(!icon.badge.isEmpty()) icon.kind=6;
+        icon.setBackground(round(fileColor(icon.badge),8));
         heading.addView(icon,dp(48),dp(48)); gap(heading,12);
         stretch(heading,label("File details",16,SUB,true));
         TextView close=button("×",false,dialog::dismiss);
@@ -520,7 +571,7 @@ public class MainActivity extends Activity {
         String folder=parent==null?"Shared storage":"Shared storage  ›  "+parent.replace("/","  ›  ");
         TextView path=label(folder,14,INK,false);
         path.setTextIsSelectable(true);
-        path.setBackground(round(BG,12));
+        path.setBackground(round(BG,6));
         path.setPadding(dp(14),dp(12),dp(14),dp(12));
         panel.addView(path); gap(panel,20);
         LinearLayout actions=line();
@@ -555,7 +606,7 @@ public class MainActivity extends Activity {
         dialog.setContentView(scroll);
         dialog.setCanceledOnTouchOutside(true);
         Window window=dialog.getWindow();
-        window.setBackgroundDrawable(round(WHITE,24));
+        window.setBackgroundDrawable(round(WHITE,14));
         window.setGravity(Gravity.BOTTOM);
         int width=Math.min(dp(500),getWindowManager().getCurrentWindowMetrics().getBounds().width()-dp(24));
         window.setLayout(width,ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -675,7 +726,7 @@ public class MainActivity extends Activity {
             RectF r=boxes[start]=new RectF(x,y,x+w,y+h);
             r.inset(dp(2),dp(2));
             if(r.isEmpty()) return;
-            p.setColor(COLORS[start]);c.drawRoundRect(r,dp(13),dp(13),p);
+            p.setColor(COLORS[start]);c.drawRoundRect(r,dp(5),dp(5),p);
             if(w<dp(48)||h<dp(26))return;
             c.save();c.clipRect(r);
             p.setColor(start==0?WHITE:INK);
@@ -686,15 +737,16 @@ public class MainActivity extends Activity {
             if(p.measureText(name)>w-2*pad) name=name.substring(0,p.breakText(name,true,w-2*pad-p.measureText("…"),null))+"…";
             c.drawText(name,x+pad,y+Math.min(dp(29),h/2+dp(5)),p);
             if(h>dp(53)) {
-                p.setTypeface(Typeface.DEFAULT);p.setTextSize(dp(12));
+                p.setTypeface(Typeface.MONOSPACE);p.setTextSize(dp(12));
                 String amount=size(n.bytes);
-                if(p.measureText(amount)<w-2*pad)c.drawText(amount,x+pad,y+dp(47),p);
+                if(p.measureText(amount)<w-2*pad)c.drawText(amount,x+pad,y+h-dp(11),p);
             }
             c.restore();
         }
     }
     class Glyph extends View {
         int kind,color;
+        String badge;
         final Paint p=new Paint(1);
         Glyph(int type,int tint) {super(MainActivity.this);kind=type;color=tint;}
         protected void onDraw(Canvas c) {
@@ -703,6 +755,20 @@ public class MainActivity extends Activity {
             p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);
             Path path=new Path();
             switch(kind) {
+                case 5:
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRect(-2,-2,10,26,p);
+                    p.setColor(ORANGE);c.drawCircle(19.5f,4.5f,6.5f,p);
+                    p.setColor(0xff759941);c.drawRect(13,14,26,26,p);break;
+                case 6:
+                    p.setStyle(Paint.Style.FILL);
+                    p.setTextAlign(Paint.Align.CENTER);
+                    p.setTypeface(Typeface.create(Typeface.MONOSPACE,Typeface.BOLD));
+                    p.setTextSize(badge.length()<=2?16:badge.length()==3?13:10);
+                    if(p.measureText(badge)>38) p.setTextSize(p.getTextSize()*38/p.measureText(badge));
+                    c.drawText(badge,12,12-(p.ascent()+p.descent())/2,p);
+                    p.setTextAlign(Paint.Align.LEFT);
+                    break;
                 case 0:
                     p.setStyle(Paint.Style.FILL);
                     c.drawRoundRect(1,2,12,22,2,2,p);c.drawRoundRect(14,2,23,14,2,2,p);c.drawRoundRect(14,16,23,22,2,2,p);break;

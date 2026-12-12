@@ -1,4 +1,4 @@
-# Roomy 1.3
+# Roomy 1.4
 
 Native Java storage explorer for Android 11 and later. The APK is a locally signed test build. The project uses only Android platform APIs and requests no internet permission.
 

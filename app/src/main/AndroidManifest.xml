@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:label="Roomy" android:allowBackup="false" android:icon="@drawable/icon"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Roomy">
         <provider android:name=".ViewerProvider" android:authorities="dev.roomy.viewer"
             android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".ScanService" android:exported="false" android:foregroundServiceType="dataSync"/>
