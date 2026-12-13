@@ -62,14 +62,20 @@ internal fun tilesFor(rows: List<Entry>, total: Long): List<Tile> = buildList {
     }
 }
 
-@Composable internal fun Treemap(rows: List<Entry>,total: Long,inspect: (Entry)->Unit,other: (Int)->Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+internal fun Modifier.entryAction(entry: Entry?, hold: ((Folder)->Unit)?, tap: ()->Unit): Modifier =
+    if (entry is Folder && hold != null && entry.path.isNotEmpty())
+        combinedClickable(onClick=tap,onLongClickLabel="Delete folder…",onLongClick={hold(entry)})
+    else clickable(onClick=tap)
+
+@Composable internal fun Treemap(rows: List<Entry>,total: Long,inspect: (Entry)->Unit,hold: ((Folder)->Unit)?=null,other: (Int)->Unit) {
     if(total<=0 || rows.isEmpty()) return
     val cells=tilesFor(rows,total)
     Layout(modifier=margin.fillMaxWidth().height(234.dp).padding(vertical=6.dp),content={
         cells.forEachIndexed { i,cell ->
             val ink=if(i==0) Ivory else Ink
             Column(Modifier.padding(2.dp).clip(RoundedCornerShape(5.dp)).background(tiles[i])
-                .clickable { cell.entry?.let(inspect) ?: other(i) }.padding(7.dp),
+                .entryAction(cell.entry,hold) { cell.entry?.let(inspect) ?: other(i) }.padding(7.dp),
                 verticalArrangement=Arrangement.SpaceBetween) {
                 Text(cell.entry?.name ?: "Other",fontSize=if(i<2) 16.sp else 13.sp,lineHeight=17.sp,
                     color=ink,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)

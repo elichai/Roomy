@@ -193,12 +193,14 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
                                         maxLines=2,overflow=TextOverflow.Ellipsis)
                                     Measure(dir.bytes)
                                 }
-                                Treemap(dir.children,dir.bytes,::inspect) { index ->
+                                Treemap(dir.children,dir.bytes,::inspect,{details=it}) { index ->
                                     scope.launch { list.animateScrollToItem(index+2) }
                                 }
+                                if(dir.children.any { it is Folder })
+                                    Text("Long press a folder to delete it",margin,color=Sub,fontSize=13.sp)
                                 ScanInfo(result,dir.count)
                             }
-                            entries(dir.children,tab,false,::inspect)
+                            entries(dir.children,tab,false,::inspect) { details=it }
                         }
                         tab==Tab.REVIEW && tree!=null -> {
                             val group = category?.let { tree.groups[it] }
@@ -267,7 +269,10 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
             tuning=false
             start(Mode.DEEP)
         }
+        DeletionStatus()
         when(val entry=details) {
+            is Folder -> if(!busy && allowed && tree?.folders?.get(entry.path) === entry)
+                ConfirmFolder(entry) { details=null }
             is DiskFile -> FileDialog(entry,!busy && allowed,{ details=null },open,delete)
             is AppSize -> AppDialog(entry,{ details=null }) { settings(true,entry.pkg) }
             else -> Unit
@@ -300,7 +305,7 @@ internal fun date(file: DiskFile) = if (file.modified == 0L) "Unknown date"
     Text(size(bytes),color=Pine,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=14.sp)
 }
 
-private fun LazyListScope.entries(rows: List<Entry>, tab: Tab, cache: Boolean, inspect: (Entry)->Unit) {
+private fun LazyListScope.entries(rows: List<Entry>, tab: Tab, cache: Boolean, inspect: (Entry)->Unit, hold: ((Folder)->Unit)?=null) {
     items(rows.size,contentType={ "entry" }) { i ->
         val entry=rows[i]
         val badge=when(entry) {
@@ -319,7 +324,7 @@ private fun LazyListScope.entries(rows: List<Entry>, tab: Tab, cache: Boolean, i
                 else -> Line
             }
         }
-        Row(Modifier.fillMaxWidth().clickable { inspect(entry) }.padding(20.dp,10.dp),
+        Row(Modifier.fillMaxWidth().entryAction(entry,hold) { inspect(entry) }.padding(20.dp,10.dp),
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(42.dp).background(color,shape),contentAlignment=Alignment.Center) {
                 val tint=if(color==Pine) Ivory else Ink

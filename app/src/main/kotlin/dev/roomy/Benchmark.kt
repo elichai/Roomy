@@ -22,7 +22,7 @@ internal object Benchmark {
             progress(label,null)
             samples.add(measure(workers,power) { progress(label,it) })
         }
-        return report("Roomy 2.1 · ${Build.MODEL} · Android ${Build.VERSION.RELEASE} · " +
+        return report("Roomy 2.2 · ${Build.MODEL} · Android ${Build.VERSION.RELEASE} · " +
             "${Runtime.getRuntime().availableProcessors()} CPUs",samples)
     }
 

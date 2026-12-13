@@ -17,6 +17,27 @@ import java.io.*
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class Screenshots {
     @get:Rule val ui=createAndroidComposeRule<ComponentActivity>()
+    @Test fun folderLongPress() {
+        val dir=java.nio.file.Files.createTempDirectory(Scans.base.apply { mkdirs() }.toPath(),"Clips").toFile()
+        try {
+            dir.resolve("sample").writeText("hello")
+            val tree=Tree()
+            tree.file(tree.folder(dir.name),"sample",5,1)
+            val files=ScanState(Result(Mode.DEEP,55,4,tree.finish()))
+            ui.setContent { Roomy(Access(true,true,100,200),files,ScanState(),{}, {_,_->},{_,_->},{}) }
+            for (i in 0..1) {
+                ui.onAllNodesWithText(dir.name)[i].performTouchInput { longClick() }
+                ui.waitUntil(5000) { ui.onAllNodesWithText("Delete permanently").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithText("Delete entire folder?").assertExists()
+                if (i==0) capture("folder-delete",true)
+                ui.onNodeWithText("Cancel").performClick()
+                assertTrue(dir.resolve("sample").exists())
+            }
+            ui.onAllNodesWithText(dir.name)[0].performClick()
+            ui.onAllNodesWithText("sample").assertCountEquals(2)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun benchmarkReport() {
         val file=File.createTempFile("private-file", ".txt",Scans.base.apply { mkdirs() })
         try {
